@@ -23,7 +23,7 @@ export default {
   expo: {
     name: "instructor-hub",
     slug: "instructor-hub",
-    version: "1.0.0",
+    version: "1.0.1",
     scheme: "instructorhub",
     orientation: "portrait",
     userInterfaceStyle: "light",
@@ -37,8 +37,12 @@ export default {
     ios: {
       supportsTablet: true,
       bundleIdentifier: "pro.driveinstructor.instructorhub",
+      buildNumber: "49",
       backgroundColor: "#ffffff",
       icon: "./assets/icon.png",
+      entitlements: {
+        "aps-environment": "production",
+      },
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         NSPhotoLibraryUsageDescription:
@@ -73,7 +77,13 @@ export default {
     },
     plugins: [
       "expo-router",
-       "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          mode: "production",
+          enableBackgroundRemoteNotifications: true,
+        },
+      ],
       "expo-asset",
       [
         "expo-splash-screen",
