@@ -2,7 +2,6 @@ export type RefreshMethod = "password" | "oauth";
 export type RefreshCredential = Readonly<{
   refreshToken: string;
   refreshMethod: RefreshMethod;
-  lastActivityAt?: number;
 }>;
 
 export function encodeRefreshCredential(value: RefreshCredential): string {
@@ -10,10 +9,11 @@ export function encodeRefreshCredential(value: RefreshCredential): string {
     version: 1,
     refreshToken: value.refreshToken,
     refreshMethod: value.refreshMethod,
-    lastActivityAt: value.lastActivityAt,
   });
 }
 
+// Older builds also stored a `lastActivityAt` timestamp. It is ignored so
+// existing installs keep restoring their session.
 export function decodeRefreshCredential(
   value: string | null,
 ): RefreshCredential | null {
@@ -33,19 +33,8 @@ export function decodeRefreshCredential(
     (data.refreshMethod !== "password" && data.refreshMethod !== "oauth")
   )
     throw new Error("Invalid saved session");
-  const lastActivityAt =
-    "lastActivityAt" in data ? data.lastActivityAt : undefined;
-  if (
-    lastActivityAt !== undefined &&
-    (typeof lastActivityAt !== "number" ||
-      !Number.isFinite(lastActivityAt) ||
-      lastActivityAt <= 0)
-  ) {
-    throw new Error("Invalid saved activity timestamp");
-  }
   return {
     refreshToken: data.refreshToken,
     refreshMethod: data.refreshMethod,
-    lastActivityAt,
   };
 }

@@ -1,5 +1,4 @@
 import { unregisterIosPushSession } from "../../services/ios-push-registration";
-import { idleTimeRemaining } from "./session-idle";
 import { refreshOAuthSession } from "./oauth-client";
 import { logoutOAuthBrowserSession } from "./oauth-logout";
 import { clearOAuthTransaction } from "./oauth-transaction";
@@ -16,8 +15,6 @@ import {
   revokeCognitoRefreshToken,
 } from "./cognito.client";
 import {
-  readExpiryNotice,
-  writeExpiryNotice,
   readRefreshToken,
   removeRefreshToken,
   writeRefreshToken,
@@ -57,81 +54,6 @@ let storageQueue: Promise<void> = Promise.resolve();
 const listeners = new Set<SessionListener>();
 const pendingRevocations = new Set<string>();
 let browserLogoutPending = false;
-let lastActivityAt: number | null = null;
-let sessionExpired = false;
-let expiryInFlight: Promise<void> | null = null;
-let activityWriteInFlight: Promise<void> | null = null;
-
-export function getSessionExpiredSnapshot(): boolean {
-  return sessionExpired;
-}
-
-function publishExpiryNotice(value: boolean): void {
-  sessionExpired = value;
-  for (const listener of listeners) listener();
-}
-
-export function getSessionIdleRemaining(): number | null {
-  return lastActivityAt === null ? null : idleTimeRemaining(lastActivityAt);
-}
-
-export function expireInactiveSession(): Promise<void> {
-  if (expiryInFlight !== null) {
-    return expiryInFlight;
-  }
-
-  const pending = signOutCognitoSession(true).finally(() => {
-    if (expiryInFlight === pending) {
-      expiryInFlight = null;
-    }
-  });
-
-  expiryInFlight = pending;
-  return pending;
-}
-
-export async function recordSessionActivity(): Promise<void> {
-  if (!session || lastActivityAt === null) return;
-  if (idleTimeRemaining(lastActivityAt) === 0) {
-    await expireInactiveSession();
-    return;
-  }
-
-  lastActivityAt = Date.now();
-
-  if (activityWriteInFlight !== null) {
-    return activityWriteInFlight;
-  }
-
-  const version = sessionVersion;
-  const pending = persistActivity(version).finally(() => {
-    if (activityWriteInFlight === pending) activityWriteInFlight = null;
-  });
-  activityWriteInFlight = pending;
-  await pending;
-}
-
-async function persistActivity(version: number): Promise<void> {
-  const savedAt = await withStorage(async () => {
-    if (version !== sessionVersion || !session || lastActivityAt === null)
-      return null;
-    const stored = decodeRefreshCredential(await readRefreshToken());
-    if (version !== sessionVersion || !stored || lastActivityAt === null)
-      return null;
-    const timestamp = lastActivityAt;
-    await writeRefreshToken(
-      encodeRefreshCredential({ ...stored, lastActivityAt: timestamp }),
-    );
-    return timestamp;
-  });
-  if (
-    savedAt !== null &&
-    version === sessionVersion &&
-    lastActivityAt !== savedAt
-  ) {
-    await persistActivity(version);
-  }
-}
 
 function withStorage<T>(operation: () => Promise<T>): Promise<T> {
   const pending = storageQueue.then(operation);
@@ -210,7 +132,6 @@ export async function setCognitoSession(
 ): Promise<CognitoSession | null> {
   if (expectedVersion !== sessionVersion) return null;
   const tokens = createSession(result, refreshMethod);
-  lastActivityAt = null;
   const version = ++sessionVersion;
 
   canRestoreFromStorage = false;
@@ -244,11 +165,7 @@ export async function setCognitoSession(
       return;
     }
 
-    lastActivityAt = Date.now();
-    await writeRefreshToken(
-      encodeRefreshCredential({ ...nextSession, lastActivityAt }),
-    );
-    await writeExpiryNotice(null);
+    await writeRefreshToken(encodeRefreshCredential(nextSession));
   });
 
   if (version !== sessionVersion) {
@@ -256,7 +173,6 @@ export async function setCognitoSession(
   }
 
   canRestoreFromStorage = true;
-  publishExpiryNotice(false);
   publishSession(nextSession);
 
   return nextSession;
@@ -283,7 +199,6 @@ async function invalidateSession(version: number): Promise<void> {
   canRestoreFromStorage = false;
   refreshInFlight = null;
 
-  lastActivityAt = null;
   const removal = withStorage(removeRefreshToken);
 
   publishSession(null);
@@ -294,37 +209,12 @@ async function invalidateSession(version: number): Promise<void> {
 async function readSessionCredential(
   version: number,
 ): Promise<RefreshCredential | null> {
-  if (session)
-    return { ...session, lastActivityAt: lastActivityAt ?? undefined };
-  const notice = await withStorage(readExpiryNotice);
+  if (session) return session;
+  const credential = decodeRefreshCredential(
+    await withStorage(readRefreshToken),
+  );
   if (version !== sessionVersion) return null;
-  if (notice) {
-    browserLogoutPending = notice === "oauth";
-    canRestoreFromStorage = false;
-    publishExpiryNotice(true);
-    return null;
-  }
-  return decodeRefreshCredential(await withStorage(readRefreshToken));
-}
-
-async function prepareIdleClock(
-  credential: RefreshCredential,
-  version: number,
-): Promise<boolean> {
-  lastActivityAt ??= credential.lastActivityAt ?? Date.now();
-  if (idleTimeRemaining(lastActivityAt) === 0) {
-    await expireInactiveSession();
-    return false;
-  }
-  if (credential.lastActivityAt === undefined) {
-    await withStorage(async () => {
-      if (version !== sessionVersion || lastActivityAt === null) return;
-      await writeRefreshToken(
-        encodeRefreshCredential({ ...credential, lastActivityAt }),
-      );
-    });
-  }
-  return version === sessionVersion;
+  return credential;
 }
 
 async function persistRotatedCredential(
@@ -340,7 +230,6 @@ async function persistRotatedCredential(
       encodeRefreshCredential({
         refreshToken: next,
         refreshMethod,
-        lastActivityAt: lastActivityAt ?? undefined,
       }),
     );
   });
@@ -362,7 +251,6 @@ async function refreshSession(version: number): Promise<CognitoSession | null> {
     publishSession(null);
     return null;
   }
-  if (!(await prepareIdleClock(credential, version))) return null;
   const requestedAt = Date.now();
   const { refreshToken, refreshMethod } = credential;
 
@@ -406,10 +294,6 @@ async function refreshSession(version: number): Promise<CognitoSession | null> {
     };
 
     if (version !== sessionVersion) return null;
-    if (lastActivityAt !== null && idleTimeRemaining(lastActivityAt) === 0) {
-      await expireInactiveSession();
-      return null;
-    }
     publishSession(nextSession);
 
     return nextSession;
@@ -427,13 +311,6 @@ async function refreshSession(version: number): Promise<CognitoSession | null> {
 }
 
 export function getValidCognitoSession(): Promise<CognitoSession | null> {
-  if (
-    session &&
-    lastActivityAt !== null &&
-    idleTimeRemaining(lastActivityAt) === 0
-  ) {
-    return expireInactiveSession().then(() => null);
-  }
   if (session && session.expiresAt > Date.now() + REFRESH_MARGIN_MS) {
     return Promise.resolve(session);
   }
@@ -473,7 +350,6 @@ export async function getCognitoIdToken(): Promise<string | null> {
 
 async function removeSavedSession(
   memoryRefreshToken: string | null,
-  inactivity: boolean,
 ): Promise<void> {
   try {
     const stored = decodeRefreshCredential(await readRefreshToken());
@@ -481,8 +357,6 @@ async function removeSavedSession(
 
     const refreshToken = stored?.refreshToken ?? memoryRefreshToken;
     if (refreshToken) pendingRevocations.add(refreshToken);
-    if (inactivity)
-      await writeExpiryNotice(browserLogoutPending ? "oauth" : "password");
   } finally {
     await removeRefreshToken();
   }
@@ -505,22 +379,11 @@ async function revokePendingTokens(): Promise<void> {
 }
 
 async function finishBrowserLogout(): Promise<void> {
-  await withStorage(() => writeExpiryNotice(null));
-  try {
-    if (browserLogoutPending) await logoutOAuthBrowserSession();
-  } catch (error: unknown) {
-    if (sessionExpired) await withStorage(() => writeExpiryNotice("oauth"));
-    throw error;
-  }
+  if (browserLogoutPending) await logoutOAuthBrowserSession();
   browserLogoutPending = false;
-  publishExpiryNotice(false);
 }
 
-export async function signOutCognitoSession(inactivity = false): Promise<void> {
-  if (!inactivity && expiryInFlight !== null) {
-    await expiryInFlight.catch(() => undefined);
-  }
-
+export async function signOutCognitoSession(): Promise<void> {
   const memoryRefreshToken = session?.refreshToken ?? null;
   if (session?.refreshMethod === "oauth") browserLogoutPending = true;
   if (memoryRefreshToken) pendingRevocations.add(memoryRefreshToken);
@@ -529,12 +392,7 @@ export async function signOutCognitoSession(inactivity = false): Promise<void> {
   canRestoreFromStorage = false;
   refreshInFlight = null;
 
-  lastActivityAt = null;
-  if (inactivity) publishExpiryNotice(true);
-
-  const removal = withStorage(() =>
-    removeSavedSession(memoryRefreshToken, inactivity),
-  );
+  const removal = withStorage(() => removeSavedSession(memoryRefreshToken));
 
   publishSession(null);
 
@@ -543,7 +401,7 @@ export async function signOutCognitoSession(inactivity = false): Promise<void> {
   for (const result of cleanup) {
     if (result.status === "rejected") throw result.reason;
   }
-  if (!inactivity) await finishBrowserLogout();
+  await finishBrowserLogout();
 }
 
 export function getAuthOperationVersion(): number {

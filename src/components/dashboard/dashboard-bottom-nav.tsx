@@ -1,3 +1,4 @@
+import * as Haptics from "expo-haptics";
 import {
   Animated,
   Platform,
@@ -43,7 +44,6 @@ const ANDROID_RIPPLE =
   Platform.OS === "android" ? { color: "rgba(0, 0, 0, 0.06)" } : undefined;
 
 const NAV_ICON_SIZE = 18;
-
 function formatBadgeCount(count: number) {
   return count > 99 ? "99+" : String(count);
 }
@@ -68,6 +68,15 @@ export function DashboardBottomNav({
 
   const bottomSafeArea = insets.bottom;
 
+  function handleTabPress(tab: DashboardTab) {
+    if (Platform.OS !== "web") {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+        () => {},
+      );
+    }
+    onTabChange(tab);
+  }
+
   return (
     <Animated.View
       style={[
@@ -87,7 +96,7 @@ export function DashboardBottomNav({
           return (
             <Pressable
               key={item.id}
-              onPress={() => onTabChange(item.id)}
+              onPress={() => handleTabPress(item.id)}
               android_ripple={ANDROID_RIPPLE}
               style={({ pressed }) => [
                 styles.item,
@@ -174,12 +183,33 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1.5,
     borderColor: colors.white,
+    // Native needs a larger, more legible badge than web.
+    ...(Platform.OS === "web"
+      ? {}
+      : {
+          top: -6,
+          right: -11,
+          minWidth: 22,
+          height: 22,
+          paddingHorizontal: 5,
+          borderRadius: 11,
+          borderWidth: 2,
+          zIndex: 1,
+        }),
   },
   badgeText: {
     fontSize: 9,
     fontWeight: "700",
     color: colors.white,
     lineHeight: 11,
+    ...(Platform.OS === "web"
+      ? {}
+      : {
+          fontSize: 12,
+          lineHeight: 15,
+          textAlign: "center" as const,
+          includeFontPadding: false,
+        }),
   },
   label: {
     fontSize: 11,

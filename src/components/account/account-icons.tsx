@@ -172,9 +172,160 @@ export function AppSettingsIcon({
 }: Readonly<IconProps>) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Circle cx="12" cy="12" r="3" stroke={color} strokeWidth="1.75" />
       <Path
-        d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+        d="M6 16V11a6 6 0 0112 0v5l1.5 2h-15L6 16z"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M10 21a2 2 0 004 0M12 3V2"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+export function BellRingIcon({
+  size = 22,
+  color = colors.text,
+}: Readonly<IconProps>) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M6.5 16.5V11a5.5 5.5 0 0111 0v5.5l1.5 2h-14l1.5-2z"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M10 21a2 2 0 004 0M3 9.5a9.5 9.5 0 012-4.5M21 9.5a9.5 9.5 0 00-2-4.5"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+function CalendarFrame({ color }: Readonly<{ color: string }>) {
+  return (
+    <>
+      <Rect
+        x="3.5"
+        y="5"
+        width="17"
+        height="15.5"
+        rx="2.5"
+        stroke={color}
+        strokeWidth="1.75"
+      />
+      <Path
+        d="M8 3v4M16 3v4M3.5 10h17"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </>
+  );
+}
+
+export function CalendarPlusIcon({
+  size = 22,
+  color = colors.text,
+}: Readonly<IconProps>) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <CalendarFrame color={color} />
+      <Path
+        d="M12 12.5v5M9.5 15h5"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+export function CalendarXIcon({
+  size = 22,
+  color = colors.text,
+}: Readonly<IconProps>) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <CalendarFrame color={color} />
+      <Path
+        d="M10 13l4 4M14 13l-4 4"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+export function ClockIcon({
+  size = 22,
+  color = colors.text,
+}: Readonly<IconProps>) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="12" cy="12" r="9" stroke={color} strokeWidth="1.75" />
+      <Path
+        d="M12 7v5l3 2"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function GraduationCapIcon({
+  size = 22,
+  color = colors.text,
+}: Readonly<IconProps>) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M2.5 9.5L12 5l9.5 4.5L12 14 2.5 9.5z"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M6.5 11.8V16c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-4.2M21.5 9.5V15"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function CreditCardIcon({
+  size = 22,
+  color = colors.text,
+}: Readonly<IconProps>) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Rect
+        x="3"
+        y="5.5"
+        width="18"
+        height="13"
+        rx="2.5"
+        stroke={color}
+        strokeWidth="1.75"
+      />
+      <Path
+        d="M3 10h18M7 15h3"
         stroke={color}
         strokeWidth="1.75"
         strokeLinecap="round"

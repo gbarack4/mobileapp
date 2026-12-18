@@ -5,8 +5,10 @@ export type TimeFormat = '12h' | '24h';
 
 export type AppSettings = {
   pushNotifications: boolean;
+  newBookings: boolean;
+  bookingCancellations: boolean;
   lessonReminders: boolean;
-  bookingAlerts: boolean;
+  schoolInvitations: boolean;
   paymentAlerts: boolean;
   distanceUnit: DistanceUnit;
   timeFormat: TimeFormat;
@@ -14,8 +16,10 @@ export type AppSettings = {
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
   pushNotifications: true,
+  newBookings: true,
+  bookingCancellations: true,
   lessonReminders: true,
-  bookingAlerts: true,
+  schoolInvitations: true,
   paymentAlerts: true,
   distanceUnit: 'km',
   timeFormat: '12h',
@@ -36,7 +40,13 @@ function notify() {
   listeners.forEach((listener) => listener());
 }
 
-function normalizeSettings(parsed: Partial<AppSettings>): AppSettings {
+function normalizeSettings(
+  parsed: Partial<AppSettings> & { bookingAlerts?: unknown },
+): AppSettings {
+  // Older versions stored a single `bookingAlerts` flag; carry it over.
+  const legacyBookingAlerts =
+    typeof parsed.bookingAlerts === 'boolean' ? parsed.bookingAlerts : true;
+
   return {
     pushNotifications:
       typeof parsed.pushNotifications === 'boolean'
@@ -46,10 +56,18 @@ function normalizeSettings(parsed: Partial<AppSettings>): AppSettings {
       typeof parsed.lessonReminders === 'boolean'
         ? parsed.lessonReminders
         : DEFAULT_APP_SETTINGS.lessonReminders,
-    bookingAlerts:
-      typeof parsed.bookingAlerts === 'boolean'
-        ? parsed.bookingAlerts
-        : DEFAULT_APP_SETTINGS.bookingAlerts,
+    newBookings:
+      typeof parsed.newBookings === 'boolean'
+        ? parsed.newBookings
+        : legacyBookingAlerts,
+    bookingCancellations:
+      typeof parsed.bookingCancellations === 'boolean'
+        ? parsed.bookingCancellations
+        : legacyBookingAlerts,
+    schoolInvitations:
+      typeof parsed.schoolInvitations === 'boolean'
+        ? parsed.schoolInvitations
+        : DEFAULT_APP_SETTINGS.schoolInvitations,
     paymentAlerts:
       typeof parsed.paymentAlerts === 'boolean'
         ? parsed.paymentAlerts

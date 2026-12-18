@@ -95,6 +95,15 @@ export default {
       ],
       "expo-system-ui",
       [
+        "expo-build-properties",
+        {
+          ios: {
+            // Required by the iOS 27 SDK (Xcode 27) on Expo SDK 57.
+            enableSceneSupport: true,
+          },
+        },
+      ],
+      [
         "react-native-maps",
         {
           // Required for PROVIDER_GOOGLE on iOS: enables Google Maps pods +

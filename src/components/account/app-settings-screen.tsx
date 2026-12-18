@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Platform,
   Pressable,
@@ -16,6 +16,14 @@ import {
   subscribeAppSettings,
   type AppSettings,
 } from "../../services/app-settings";
+import {
+  BellRingIcon,
+  CalendarPlusIcon,
+  CalendarXIcon,
+  ClockIcon,
+  CreditCardIcon,
+  GraduationCapIcon,
+} from "./account-icons";
 import { BlueToggle } from "./blue-toggle";
 import { getSuprSendClient } from "@/services/suprsend";
 
@@ -27,6 +35,7 @@ const ANDROID_RIPPLE =
   Platform.OS === "android" ? { color: "rgba(0, 0, 0, 0.06)" } : undefined;
 
 type ToggleRowProps = {
+  icon: ReactNode;
   label: string;
   subtitle: string;
   value: boolean;
@@ -35,6 +44,7 @@ type ToggleRowProps = {
 };
 
 function ToggleRow({
+  icon,
   label,
   subtitle,
   value,
@@ -44,6 +54,7 @@ function ToggleRow({
   return (
     <View>
       <View style={styles.row}>
+        <View style={styles.iconTile}>{icon}</View>
         <View style={styles.rowText}>
           <Text style={styles.rowLabel}>{label}</Text>
           <Text style={styles.rowSubtitle}>{subtitle}</Text>
@@ -120,8 +131,7 @@ export function AppSettingsScreen({
           <ChevronLeftIcon size={22} />
         </Pressable>
 
-        <Text style={styles.headerTitle}>App Settings</Text>
-        <View style={styles.headerSpacer} />
+        <Text style={styles.headerTitle}>Notifications</Text>
       </View>
 
       <ScrollView
@@ -130,39 +140,54 @@ export function AppSettingsScreen({
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.description}>
-          Control notifications in Instructor Hub.
+          Manage how and when you receive notifications.
         </Text>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Notifications</Text>
-          <View style={styles.card}>
-            <ToggleRow
-              label="Push notifications"
-              subtitle="Allow alerts from Instructor Hub on this device"
-              value={settings.pushNotifications}
-              onValueChange={handlePushNotificationsChange}
-            />
-            <ToggleRow
-              label="Lesson reminders"
-              subtitle="Get reminded before upcoming lessons"
-              value={settings.lessonReminders}
-              onValueChange={(value) => updateSetting("lessonReminders", value)}
-            />
-            <ToggleRow
-              label="Booking alerts"
-              subtitle="New bookings, cancellations, and changes"
-              value={settings.bookingAlerts}
-              onValueChange={(value) => updateSetting("bookingAlerts", value)}
-            />
-            <ToggleRow
-              label="Payment alerts"
-              subtitle="Payouts, failed charges, and Stripe updates"
-              value={settings.paymentAlerts}
-              onValueChange={(value) => updateSetting("paymentAlerts", value)}
-              showDivider={false}
-            />
-          </View>
-        </View>
+        <ToggleRow
+          icon={<BellRingIcon size={24} />}
+          label="Push notifications"
+          subtitle="Allow notifications on this device."
+          value={settings.pushNotifications}
+          onValueChange={handlePushNotificationsChange}
+        />
+
+        <Text style={styles.sectionTitle}>Bookings & activity</Text>
+        <ToggleRow
+          icon={<CalendarPlusIcon size={24} />}
+          label="New bookings"
+          subtitle="When a student books a driving lesson."
+          value={settings.newBookings}
+          onValueChange={(value) => updateSetting("newBookings", value)}
+        />
+        <ToggleRow
+          icon={<CalendarXIcon size={24} />}
+          label="Booking cancellations"
+          subtitle="When a driving lesson is cancelled."
+          value={settings.bookingCancellations}
+          onValueChange={(value) => updateSetting("bookingCancellations", value)}
+        />
+        <ToggleRow
+          icon={<ClockIcon size={24} />}
+          label="Lesson reminders"
+          subtitle="30 minutes before your lesson starts."
+          value={settings.lessonReminders}
+          onValueChange={(value) => updateSetting("lessonReminders", value)}
+        />
+        <ToggleRow
+          icon={<GraduationCapIcon size={24} />}
+          label="School invitations"
+          subtitle="When a driving school invites you to join."
+          value={settings.schoolInvitations}
+          onValueChange={(value) => updateSetting("schoolInvitations", value)}
+        />
+        <ToggleRow
+          icon={<CreditCardIcon size={24} />}
+          label="Payment alerts"
+          subtitle="Payouts, failed charges, and Stripe updates."
+          value={settings.paymentAlerts}
+          onValueChange={(value) => updateSetting("paymentAlerts", value)}
+          showDivider={false}
+        />
       </ScrollView>
     </View>
   );
@@ -189,13 +214,9 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     flex: 1,
-    fontSize: 18,
-    fontWeight: "700",
+    fontSize: 24,
+    fontWeight: "600",
     color: colors.text,
-    textAlign: "center",
-  },
-  headerSpacer: {
-    width: 32,
   },
   scroll: {
     flex: 1,
@@ -203,55 +224,53 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.xxxl,
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   description: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 22,
     color: colors.textSecondary,
   },
-  section: {
-    gap: spacing.sm,
-  },
   sectionTitle: {
+    marginTop: spacing.sm,
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
     color: colors.textSecondary,
     textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
-  card: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    backgroundColor: colors.background,
-    overflow: "hidden",
+    letterSpacing: 0.6,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  iconTile: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: colors.inputBackground,
+    alignItems: "center",
+    justifyContent: "center",
   },
   rowText: {
     flex: 1,
     gap: 2,
   },
   rowLabel: {
-    fontSize: 16,
-    fontWeight: "600",
+    fontSize: 17,
+    fontWeight: "500",
     color: colors.text,
   },
   rowSubtitle: {
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.textSecondary,
   },
   divider: {
     height: 1,
     backgroundColor: colors.border,
-    marginLeft: spacing.lg,
+    marginTop: spacing.sm,
   },
   pressed: {
     opacity: 0.85,

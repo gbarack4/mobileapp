@@ -1,6 +1,8 @@
 import * as SecureStore from "expo-secure-store";
 
 const REFRESH_TOKEN_KEY = "instructor_hub.cognito.refresh_token.v1";
+// Written by older builds when signing out for inactivity; cleaned up on sign-out.
+const LEGACY_EXPIRY_NOTICE_KEY = "instructor_hub.cognito.expiry_notice.v1";
 
 export function readRefreshToken(): Promise<string | null> {
   return SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
@@ -16,18 +18,9 @@ export function writeRefreshToken(refreshToken: string): Promise<void> {
   return SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
 }
 
-export function removeRefreshToken(): Promise<void> {
-  return SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
-}
-
-const EXPIRY_NOTICE_KEY = "instructor_hub.cognito.expiry_notice.v1";
-
-export function readExpiryNotice(): Promise<string | null> {
-  return SecureStore.getItemAsync(EXPIRY_NOTICE_KEY);
-}
-
-export function writeExpiryNotice(method: string | null): Promise<void> {
-  return method
-    ? SecureStore.setItemAsync(EXPIRY_NOTICE_KEY, method)
-    : SecureStore.deleteItemAsync(EXPIRY_NOTICE_KEY);
+export async function removeRefreshToken(): Promise<void> {
+  await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+  await SecureStore.deleteItemAsync(LEGACY_EXPIRY_NOTICE_KEY).catch(
+    () => undefined,
+  );
 }

@@ -8,17 +8,20 @@
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development",
-      "node": "20.19.4"
+      "node": "22.23.4"
     },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
-      "node": "20.19.4"
+      "node": "22.23.4"
     },
     "production": {
       "autoIncrement": true,
       "environment": "production",
-      "node": "20.19.4"
+      "node": "22.23.4",
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2"
+      }
     }
   },
   "submit": {

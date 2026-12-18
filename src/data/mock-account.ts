@@ -38,6 +38,6 @@ export const ACCOUNT_MENU_SECTION_2: AccountMenuItem[] = [
 
 export const ACCOUNT_MENU_SECTION_3: AccountMenuItem[] = [
   { id: 'privacy', label: 'Privacy' },
-  { id: 'app-settings', label: 'App Settings' },
+  { id: 'app-settings', label: 'Notifications' },
   { id: 'about', label: 'About' },
 ];
